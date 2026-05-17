@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IB Econ Flashcards</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+
+  :root {
+    --bg: #f5ede6;
+    --coral: #e8614a;
+    --card1: #faf6f2;
+    --card2: #f0d9c8;
+    --card3: #e8c9b0;
+    --text-dark: #2b1f18;
+    --text-mid: #7a5c4e;
+    --text-light: #b8998a;
+    --green: #4caf7d;
+    --amber: #f0a342;
+    --red: #e8614a;
+    --shadow: rgba(100,50,30,0.13);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text-dark);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 18px 48px;
+  }
+
+  .app-header {
+    width: 100%; max-width: 420px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  h1 { font-size: 1.7rem; font-weight: 900; color: var(--text-dark); letter-spacing: -0.02em; }
+  .header-icon { font-size: 1.6rem; }
+
+  .subtitle {
+    font-size: 0.78rem; color: var(--text-light); font-weight: 700;
+    margin-bottom: 24px; align-self: flex-start;
+    width: 100%; max-width: 420px;
+  }
+
+  .screen { width: 100%; max-width: 420px; display: none; flex-direction: column; align-items: center; }
+  .screen.active { display: flex; animation: fadeUp 0.26s ease; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* STATS */
+  .stats-row { display: flex; gap: 8px; width: 100%; margin-bottom: 22px; }
+  .stat-box {
+    flex: 1; background: white; border-radius: 16px;
+    padding: 13px 8px; text-align: center;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  .stat-box .num { font-size: 1.5rem; font-weight: 900; }
+  .stat-box .lbl { font-size: 0.63rem; color: var(--text-light); font-weight: 700; margin-top: 2px; }
+  .stat-box.s-got   .num { color: var(--green); }
+  .stat-box.s-mid   .num { color: var(--amber); }
+  .stat-box.s-bad   .num { color: var(--red); }
+
+  /* CARD STACK DECO */
+  .card-stack { position: relative; width: 100%; height: 40px; margin-bottom: 8px; }
+  .stack-card { position: absolute; left: 50%; transform: translateX(-50%); border-radius: 20px; height: 13px; }
+  .stack-card.c3 { background: var(--card3); width: 74%; bottom: 0; }
+  .stack-card.c2 { background: var(--card2); width: 87%; bottom: 8px; }
+
+  /* MODE */
+  .section-label {
+    font-size: 0.75rem; font-weight: 900; color: var(--text-mid);
+    align-self: flex-start; margin-bottom: 9px;
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; width: 100%; margin-bottom: 8px; }
+  .mode-btn {
+    padding: 15px 8px 13px; border-radius: 18px;
+    border: 2.5px solid transparent; background: white;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.8rem;
+    color: var(--text-dark); box-shadow: 0 2px 8px var(--shadow); transition: all 0.15s;
+  }
+  .mode-btn .icon { font-size: 1.4rem; }
+  .mode-btn.m-all  { border-color: #d4c4bc; }
+  .mode-btn.m-weak { border-color: var(--amber); }
+  .mode-btn.m-hard { border-color: var(--red); }
+  .mode-btn.m-all.selected  { background: #fff0ea; border-color: var(--coral); }
+  .mode-btn.m-weak.selected { background: #fffaf0; }
+  .mode-btn.m-hard.selected { background: #fff0ee; }
+  .mode-btn .check { font-size: 0.62rem; color: var(--coral); opacity: 0; transition: opacity 0.15s; height: 12px; }
+  .mode-btn.selected .check { opacity: 1; }
+
+  .mode-desc { font-size: 0.72rem; color: var(--text-light); font-weight: 700; text-align: center; margin-bottom: 18px; }
+
+  .start-btn {
+    width: 100%; padding: 17px; border-radius: 18px; border: none;
+    background: var(--coral); color: white;
+    font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 1rem;
+    cursor: pointer; box-shadow: 0 4px 16px rgba(232,97,74,0.32);
+    transition: transform 0.12s, opacity 0.12s;
+  }
+  .start-btn:active { transform: scale(0.97); opacity: 0.9; }
+
+  /* STUDY */
+  .progress-wrap {
+    width: 100%; height: 5px; background: var(--card2);
+    border-radius: 99px; margin-bottom: 14px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 99px; background: var(--coral);
+    transition: width 0.4s ease;
+  }
+  .top-row {
+    display: flex; justify-content: space-between; align-items: center;
+    width: 100%; margin-bottom: 16px;
+  }
+  .card-counter { font-size: 0.76rem; color: var(--text-light); font-weight: 800; }
+  .nav-btn {
+    background: none; border: none; color: var(--text-light);
+    font-size: 0.76rem; font-weight: 800; cursor: pointer;
+    font-family: 'Nunito', sans-serif; padding: 5px 9px; border-radius: 9px;
+  }
+  .nav-btn:active { color: var(--text-dark); }
+
+  /* FLASHCARD */
+  .flashcard {
+    width: 100%; perspective: 1100px;
+    cursor: pointer; margin-bottom: 18px; position: relative;
+  }
+  .card-inner {
+    width: 100%; min-height: 260px; position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.5s cubic-bezier(0.4,0,0.2,1);
+  }
+  .flashcard.flipped .card-inner { transform: rotateY(180deg); }
+
+  .card-front, .card-back {
+    position: absolute; width: 100%; min-height: 260px;
+    backface-visibility: hidden; border-radius: 28px;
+    padding: 32px 26px 28px;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center; text-align: center;
+    box-shadow: 0 6px 28px var(--shadow);
+  }
+  .card-front { background: var(--card1); }
+  .card-back  { background: white; transform: rotateY(180deg); }
+
+  .diff-pill {
+    position: absolute; top: 16px; right: 18px;
+    font-size: 0.6rem; font-weight: 900; letter-spacing: 0.05em;
+    padding: 4px 11px; border-radius: 99px; text-transform: uppercase;
+  }
+  .diff-pill.easy   { background: #dcf5e7; color: #2e7d52; }
+  .diff-pill.medium { background: #fff0d0; color: #9c6300; }
+  .diff-pill.hard   { background: #fde8e8; color: #c0392b; }
+
+  .card-term {
+    font-size: clamp(1.2rem, 5vw, 1.55rem); font-weight: 900;
+    color: var(--text-dark); line-height: 1.25; margin-bottom: 14px;
+  }
+  .tap-hint { font-size: 0.7rem; color: var(--text-light); font-weight: 700; }
+
+  .back-term-label {
+    font-size: 0.65rem; font-weight: 900; color: var(--text-light);
+    text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 10px;
+  }
+  .card-def {
+    font-size: 0.95rem; line-height: 1.65;
+    color: var(--text-dark); font-weight: 600;
+  }
+
+  /* RATE */
+  .rate-wrap { width: 100%; transition: opacity 0.22s; }
+  .rate-label {
+    font-size: 0.73rem; font-weight: 800; color: var(--text-light);
+    margin-bottom: 9px; text-align: center;
+  }
+  .rate-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .rate-btn {
+    padding: 13px 6px; border-radius: 16px;
+    border: 2px solid transparent; background: white;
+    cursor: pointer; font-family: 'Nunito', sans-serif;
+    font-weight: 800; font-size: 0.76rem;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    box-shadow: 0 2px 8px var(--shadow); transition: transform 0.1s;
+    color: var(--text-dark);
+  }
+  .rate-btn .icon { font-size: 1.1rem; }
+  .rate-btn.r-nope  { border-color: #f5c6c6; }
+  .rate-btn.r-kinda { border-color: #fde4b0; }
+  .rate-btn.r-got   { border-color: #b8ebd0; }
+  .rate-btn.r-nope:active  { background: #fdf0f0; transform: scale(0.96); }
+  .rate-btn.r-kinda:active { background: #fffaf0; transform: scale(0.96); }
+  .rate-btn.r-got:active   { background: #f0fdf6; transform: scale(0.96); }
+
+  /* RESULTS */
+  .results-card {
+    width: 100%; background: white; border-radius: 24px;
+    padding: 26px 22px; margin-bottom: 14px;
+    box-shadow: 0 4px 20px var(--shadow);
+  }
+  .results-emoji { font-size: 2rem; margin-bottom: 6px; }
+  .results-title { font-size: 1.3rem; font-weight: 900; color: var(--text-dark); margin-bottom: 4px; }
+  .results-sub { font-size: 0.76rem; color: var(--text-light); font-weight: 700; margin-bottom: 18px; }
+  .res-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .res-box { background: var(--bg); border-radius: 14px; padding: 13px 6px; text-align: center; }
+  .res-box .num { font-size: 1.5rem; font-weight: 900; }
+  .res-box .lbl { font-size: 0.63rem; color: var(--text-light); font-weight: 700; margin-top: 2px; }
+  .res-box.r-got   .num { color: var(--green); }
+  .res-box.r-kinda .num { color: var(--amber); }
+  .res-box.r-nope  .num { color: var(--red); }
+
+  .retry-btn {
+    width: 100%; padding: 15px; border-radius: 16px;
+    border: 2px solid var(--red); background: #fff0ee; color: var(--red);
+    font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 0.9rem;
+    cursor: pointer; margin-bottom: 10px; transition: background 0.13s;
+  }
+  .retry-btn:active { background: #fde0dc; }
+  .home-btn {
+    width: 100%; padding: 15px; border-radius: 16px;
+    border: 2px solid var(--card2); background: transparent; color: var(--text-mid);
+    font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 0.9rem;
+    cursor: pointer; transition: background 0.13s;
+  }
+  .home-btn:active { background: var(--card2); }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>IB Econ</h1>
+  <span class="header-icon">🗂</span>
+</div>
+<p class="subtitle">flashcards · SL &amp; HL</p>
+
+<!-- HOME -->
+<div class="screen active" id="homeScreen">
+  <div class="card-stack">
+    <div class="stack-card c3"></div>
+    <div class="stack-card c2"></div>
+  </div>
+
+  <div class="stats-row" style="margin-top:10px">
+    <div class="stat-box s-got"><div class="num" id="statEasy">0</div><div class="lbl">got it</div></div>
+    <div class="stat-box s-mid"><div class="num" id="statMedium">0</div><div class="lbl">kinda</div></div>
+    <div class="stat-box s-bad"><div class="num" id="statHard">0</div><div class="lbl">need work</div></div>
+  </div>
+
+  <p class="section-label">study mode</p>
+  <div class="mode-grid">
+    <button class="mode-btn m-all selected" onclick="selectMode('all')">
+      <span class="icon">🃏</span><span>All</span><span class="check">✔ selected</span>
+    </button>
+    <button class="mode-btn m-weak" onclick="selectMode('weak')">
+      <span class="icon">🔁</span><span>Weak</span><span class="check">✔ selected</span>
+    </button>
+    <button class="mode-btn m-hard" onclick="selectMode('hard')">
+      <span class="icon">🔥</span><span>Hard</span><span class="check">✔ selected</span>
+    </button>
+  </div>
+  <p class="mode-desc" id="modeDesc">go through all 72 terms</p>
+  <button class="start-btn" onclick="startStudy()">Start studying →</button>
+</div>
+
+<!-- STUDY -->
+<div class="screen" id="studyScreen">
+  <div class="progress-wrap">
+    <div class="progress-fill" id="progressBar" style="width:0%"></div>
+  </div>
+
+  <div class="top-row">
+    <button class="nav-btn" onclick="goHome()">← home</button>
+    <span class="card-counter" id="cardCounter">1 / 72</span>
+    <button class="nav-btn" onclick="skipCard()">skip →</button>
+  </div>
+
+  <div class="flashcard" id="flashcard" onclick="flipCard()">
+    <div class="card-inner">
+      <div class="card-front">
+        <span class="diff-pill easy" id="diffFront">easy</span>
+        <div class="card-term" id="cardTerm">Term</div>
+        <div class="tap-hint">👆 tap to reveal</div>
+      </div>
+      <div class="card-back">
+        <span class="diff-pill easy" id="diffBack">easy</span>
+        <div class="back-term-label" id="backTermLabel">term name</div>
+        <div class="card-def" id="cardDef">Definition</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rate-wrap" id="rateWrap" style="opacity:0;pointer-events:none">
+    <p class="rate-label">how well did you know it?</p>
+    <div class="rate-btns">
+      <button class="rate-btn r-nope"  onclick="rate('nope')"> <span class="icon">😬</span>nope</button>
+      <button class="rate-btn r-kinda" onclick="rate('kinda')"><span class="icon">🤔</span>kinda</button>
+      <button class="rate-btn r-got"   onclick="rate('gotit')"><span class="icon">✅</span>got it</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div class="screen" id="resultsScreen">
+  <div class="results-card">
+    <div class="results-emoji" id="resEmoji">🎉</div>
+    <div class="results-title" id="resTitle">Done!</div>
+    <div class="results-sub" id="resSub">You went through all the cards.</div>
+    <div class="res-grid">
+      <div class="res-box r-got">  <div class="num" id="resGot">0</div>  <div class="lbl">got it</div></div>
+      <div class="res-box r-kinda"><div class="num" id="resKinda">0</div><div class="lbl">kinda</div></div>
+      <div class="res-box r-nope"> <div class="num" id="resNope">0</div> <div class="lbl">need work</div></div>
+    </div>
+  </div>
+  <button class="retry-btn" id="retryBtn" onclick="retryWeak()">🔁 redo weak ones</button>
+  <button class="home-btn" onclick="goHome()">back to home</button>
+</div>
+
+<script>
+const CARDS = [
+  {term:"Sustainability",def:"to meet the needs of the current generation without compromising the ability of future generations to do the same.",diff:"easy"},
+  {term:"Free market economy",def:"consumers and sellers can come together and carry out transactions, also called price rationing.",diff:"easy"},
+  {term:"Planned economy",def:"government owned and decides what to do with resources, also called non-price rationing.",diff:"easy"},
+  {term:"Private sector",def:"part of the economy run by individuals.",diff:"easy"},
+  {term:"Public sector",def:"part of the economy run by the government.",diff:"easy"},
+  {term:"Opportunity cost",def:"the value of the next best alternative foregone, the value not taken. (linked to PPC diagram)",diff:"medium"},
+  {term:"Actual growth",def:"short-run growth, better use of existing resources.",diff:"medium"},
+  {term:"Potential growth",def:"long-term growth, investment by the government.",diff:"medium"},
+  {term:"Positive economics",def:"deals with statements that can be true or false.",diff:"medium"},
+  {term:"Competitive markets",def:"buyers act independently and have the ability to influence the price of products sold.",diff:"medium"},
+  {term:"Demand",def:"quantities of a good that consumers buy at different prices at a certain time.",diff:"easy"},
+  {term:"Quantity demanded",def:"amount of a good or service bought at a particular price and time.",diff:"easy"},
+  {term:"Law of demand",def:"as the price of a good increases, quantity demanded decreases and vice versa.",diff:"easy"},
+  {term:"Law of supply",def:"as the price of a product increases, the quantity offered increases too.",diff:"easy"},
+  {term:"Economic growth (short run)",def:"a sustained increase in a country's real GDP over time.",diff:"medium"},
+  {term:"Supply",def:"the quantity of a good that producers are willing and able to sell at a given price.",diff:"easy"},
+  {term:"Allocative efficiency",def:"when MB equals MC, when social welfare is maximized.",diff:"hard"},
+  {term:"Marginal cost/benefit",def:"the additional cost or benefit of producing one more unit.",diff:"medium"},
+  {term:"Producer surplus",def:"the difference between the price received by firms and the lowest price they will accept to produce.",diff:"medium"},
+  {term:"Consumer surplus",def:"the difference between the highest price consumers are willing to pay and what they actually pay.",diff:"medium"},
+  {term:"Economic growth (long run)",def:"an increase in the potential output and productive capacity of the economy.",diff:"medium"},
+  {term:"Elasticity",def:"the responsiveness of consumers or producers to a change in a variable.",diff:"medium"},
+  {term:"Income elasticity of demand",def:"the responsiveness of demand to a change in income.",diff:"medium"},
+  {term:"Inferior good",def:"demand decreases when income rises, meaning consumers switch to higher quality substitutes. Negative YED.",diff:"medium"},
+  {term:"Normal good",def:"demand increases when income rises. Positive YED.",diff:"easy"},
+  {term:"Indirect tax",def:"taxes on expenditure on goods and services, given to the government.",diff:"easy"},
+  {term:"Direct tax",def:"a tax on income or wealth.",diff:"easy"},
+  {term:"Stakeholder",def:"an individual or group that has a direct or indirect interest in a business and its activities.",diff:"easy"},
+  {term:"Price floor",def:"a minimum price imposed by the government above the equilibrium price.",diff:"medium"},
+  {term:"Subsidy",def:"an amount of money paid by the government to firms to reduce their cost of production.",diff:"easy"},
+  {term:"Market failure",def:"any situation in which the allocation of resources by the free market is not efficient.",diff:"medium"},
+  {term:"Externality",def:"when a consumption or production activity has an effect on third parties.",diff:"medium"},
+  {term:"Demerit goods",def:"goods that are undesirable for consumers (for example tobacco or alcohol).",diff:"easy"},
+  {term:"Common pool resources",def:"natural resources like forests or lakes that can lead to depletion if overused.",diff:"medium"},
+  {term:"Rivalrous goods",def:"once consumed there is less available for others.",diff:"easy"},
+  {term:"Positive externalities of production",def:"when production creates external benefits for third parties.",diff:"medium"},
+  {term:"Positive externalities of consumption",def:"when consumption creates external benefits for third parties.",diff:"medium"},
+  {term:"Pigovian tax",def:"an indirect tax on firms to correct market failure caused by negative externalities.",diff:"hard"},
+  {term:"Tradeable permits",def:"legal limits on pollutants (for example cap and trade).",diff:"hard"},
+  {term:"Excludable goods",def:"goods that can prevent people from using them.",diff:"easy"},
+  {term:"Public goods",def:"non-rivalrous and non-excludable, people can use them without paying.",diff:"medium"},
+  {term:"GDP",def:"Gross Domestic Product, used to measure economic progress.",diff:"easy"},
+  {term:"GNI",def:"Gross National Income, total income earned by residents of a country.",diff:"medium"},
+  {term:"Aggregate demand",def:"the total real output that consumers, the government, and foreigners want to buy over a given time frame. Total spending of a whole economy.",diff:"medium"},
+  {term:"Unemployment",def:"people of working age who are unable to find work or are actively seeking employment but without a job.",diff:"easy"},
+  {term:"CPI",def:"Consumer Price Index, measures the change in the average price a consumer pays.",diff:"medium"},
+  {term:"Inflation",def:"a sustained increase in the general price level over a specified period of time.",diff:"easy"},
+  {term:"Disinflation",def:"the general price level is still increasing but at a slower rate.",diff:"medium"},
+  {term:"Deflation",def:"a sustained decrease in the general price level over time.",diff:"medium"},
+  {term:"Short run (microeconomics)",def:"a time period where at least one factor of production is fixed (like land or machines).",diff:"medium"},
+  {term:"Marginal product",def:"extra output from adding one more worker.",diff:"medium"},
+  {term:"Market share",def:"percentage of total sales in a market earned by a single firm.",diff:"easy"},
+  {term:"Nudge",def:"a method designed to influence consumers choices in a predictable way without offering financial incentives or sanctions.",diff:"hard"},
+  {term:"Rule of thumb",def:"decision-making shortcuts that help people make quick choices.",diff:"easy"},
+  {term:"Anchoring",def:"a cognitive bias where people rely on the first piece of information they see.",diff:"medium"},
+  {term:"Framing",def:"presenting information in a negative or positive way to influence decisions.",diff:"medium"},
+  {term:"Rational consumer choice",def:"consumers aim to maximize utility from their spending given their income and prices.",diff:"medium"},
+  {term:"Imperfect information",def:"when people cannot access all information and are therefore unable to maximize utility.",diff:"medium"},
+  {term:"Bounded self-control",def:"when consumers lack the self-control to stick to their plans and make impulsive decisions instead (for example buying fast food because it gives immediate satisfaction, without thinking long term).",diff:"medium"},
+  {term:"Rationality",def:"the ability to think logically without being influenced by emotions.",diff:"easy"},
+  {term:"Utility",def:"the satisfaction a consumer gets from consuming a good or service.",diff:"easy"},
+  {term:"Primary commodities",def:"goods arising directly from the use of natural resources (for example land or fishing).",diff:"easy"},
+  {term:"Merit good",def:"a good that has greater benefits to society than the consumer realizes when buying it (for example education).",diff:"medium"},
+  {term:"Asymmetric information",def:"when one party, either the buyer or seller, has more information about a product than the other party.",diff:"hard"},
+  {term:"Adverse selection",def:"an outcome of asymmetric information where low-quality products dominate the market because buyers cannot tell the difference (for example the lemons problem).",diff:"hard"},
+  {term:"Moral hazard",def:"when one party takes more risks because they know another party will cover the consequences (for example banks).",diff:"hard"},
+  {term:"Perfect competition",def:"no market power, the firm is a price taker and must accept the market price.",diff:"medium"},
+  {term:"Oligopoly",def:"a market dominated by a handful of firms.",diff:"medium"},
+  {term:"Cartel",def:"when firms in an oligopoly make formal agreements to fix prices, which is most often illegal (for example the lysine cartel).",diff:"hard"},
+  {term:"Tacit collusion",def:"when firms coordinate behavior without a formal agreement.",diff:"hard"},
+  {term:"Price leadership",def:"when one dominant firm sets the price and other firms follow.",diff:"medium"},
+  {term:"Primary sector",def:"the part of the economy that extracts or harvests natural resources (for example farming, fishing, or mining).",diff:"easy"},
+  {term:"Secondary sector",def:"the part of the economy that takes raw materials and turns them into finished goods (for example manufacturing or construction).",diff:"easy"},
+  {term:"Tertiary sector",def:"the part of the economy that provides services rather than goods (for example banking, retail, or healthcare).",diff:"easy"},
+];
+
+let scores = {};
+let queue = [];
+let currentIndex = 0;
+let sessionResults = {gotit:0,kinda:0,nope:0};
+let flipped = false;
+let selectedMode = 'all';
+
+function loadScores() {
+  try { const s = localStorage.getItem('ibEcon2'); if(s) scores = JSON.parse(s); } catch(e){}
+  updateStats();
+}
+function saveScores() {
+  try { localStorage.setItem('ibEcon2', JSON.stringify(scores)); } catch(e){}
+}
+function updateStats() {
+  let g=0,m=0,b=0;
+  CARDS.forEach(c => {
+    const r = scores[c.term];
+    if(r==='gotit') g++; else if(r==='kinda') m++; else if(r==='nope') b++;
+  });
+  document.getElementById('statEasy').textContent   = g;
+  document.getElementById('statMedium').textContent = m;
+  document.getElementById('statHard').textContent   = b;
+}
+
+function selectMode(mode) {
+  selectedMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('selected'));
+  const map = {all:0,weak:1,hard:2};
+  document.querySelectorAll('.mode-btn')[map[mode]].classList.add('selected');
+  const descs = {
+    all:  `go through all ${CARDS.length} terms`,
+    weak: 'only cards you marked kinda or nope',
+    hard: 'only the hard difficulty cards'
+  };
+  document.getElementById('modeDesc').textContent = descs[mode];
+}
+
+function startStudy() {
+  sessionResults = {gotit:0,kinda:0,nope:0};
+  if(selectedMode==='all') {
+    queue = shuffle([...CARDS]);
+  } else if(selectedMode==='weak') {
+    queue = shuffle(CARDS.filter(c => scores[c.term]==='kinda'||scores[c.term]==='nope'||!scores[c.term]));
+    if(!queue.length) queue = shuffle([...CARDS]);
+  } else {
+    queue = shuffle(CARDS.filter(c => c.diff==='hard'));
+  }
+  currentIndex = 0;
+  showScreen('studyScreen');
+  showCard();
+}
+
+function shuffle(arr) {
+  for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}
+  return arr;
+}
+
+function showCard() {
+  if(currentIndex >= queue.length){ showResults(); return; }
+  const card = queue[currentIndex];
+  flipped = false;
+  document.getElementById('flashcard').classList.remove('flipped');
+  document.getElementById('cardTerm').textContent      = card.term;
+  document.getElementById('cardDef').textContent       = card.def;
+  document.getElementById('backTermLabel').textContent = card.term;
+  ['diffFront','diffBack'].forEach(id => {
+    const el = document.getElementById(id);
+    el.textContent = card.diff;
+    el.className = 'diff-pill ' + card.diff;
+  });
+  document.getElementById('cardCounter').textContent = `${currentIndex+1} / ${queue.length}`;
+  document.getElementById('progressBar').style.width = (currentIndex/queue.length*100)+'%';
+  const rw = document.getElementById('rateWrap');
+  rw.style.opacity = '0';
+  rw.style.pointerEvents = 'none';
+}
+
+function flipCard() {
+  if(flipped) return;
+  flipped = true;
+  document.getElementById('flashcard').classList.add('flipped');
+  setTimeout(() => {
+    const rw = document.getElementById('rateWrap');
+    rw.style.opacity = '1';
+    rw.style.pointerEvents = 'auto';
+  }, 320);
+}
+
+function rate(r) {
+  scores[queue[currentIndex].term] = r;
+  sessionResults[r]++;
+  saveScores();
+  currentIndex++;
+  showCard();
+}
+
+function skipCard() { currentIndex++; showCard(); }
+
+function showResults() {
+  document.getElementById('progressBar').style.width = '100%';
+  document.getElementById('resGot').textContent   = sessionResults.gotit;
+  document.getElementById('resKinda').textContent = sessionResults.kinda;
+  document.getElementById('resNope').textContent  = sessionResults.nope;
+  const total = queue.length;
+  const pct = Math.round(sessionResults.gotit/total*100);
+  const e = pct>=80?['🔥','Crushing it!']:pct>=50?['📈','Getting there!']:['💪','Keep going!'];
+  document.getElementById('resEmoji').textContent = e[0];
+  document.getElementById('resTitle').textContent = e[1];
+  document.getElementById('resSub').textContent   = `${sessionResults.gotit} out of ${total} nailed.`;
+  const hasWeak = CARDS.some(c => scores[c.term]==='kinda'||scores[c.term]==='nope');
+  document.getElementById('retryBtn').style.display = hasWeak ? 'block' : 'none';
+  updateStats();
+  showScreen('resultsScreen');
+}
+
+function retryWeak() { selectedMode='weak'; startStudy(); }
+function goHome() { updateStats(); showScreen('homeScreen'); }
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+loadScores();
+</script>
+</body>
+</html>
