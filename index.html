@@ -577,6 +577,8 @@ let sessionResults = {gotit:0,kinda:0,nope:0};
 let flipped = false;
 let selectedMode = 'all';
 let newDiff = 'easy';
+let savedAllQueue = [];
+let savedAllIndex = 0;
 
 function allCards() { return [...BASE_CARDS, ...customCards.map(c=>({...c,diff:c.diff||'easy',custom:true}))]; }
 
@@ -584,12 +586,18 @@ function allCards() { return [...BASE_CARDS, ...customCards.map(c=>({...c,diff:c
 function load() {
   try {
     const s = localStorage.getItem('ibEcon3');
-    if(s) { const d=JSON.parse(s); scores=d.scores||{}; customCards=d.customCards||[]; }
+    if(s) {
+      const d=JSON.parse(s);
+      scores=d.scores||{};
+      customCards=d.customCards||[];
+      savedAllQueue=d.savedAllQueue||[];
+      savedAllIndex=d.savedAllIndex||0;
+    }
   } catch(e){}
   updateHome();
 }
 function save() {
-  try { localStorage.setItem('ibEcon3', JSON.stringify({scores, customCards})); } catch(e){}
+  try { localStorage.setItem('ibEcon3', JSON.stringify({scores, customCards, savedAllQueue, savedAllIndex})); } catch(e){}
 }
 
 function updateHome() {
@@ -618,7 +626,8 @@ function updateHome() {
   const hardCount  = all.filter(c=>scores[c.term]==='nope').length;
   const custCount = customCards.length;
 
-  document.getElementById('countAll').textContent    = total+' cards';
+  const allProgress = savedAllIndex > 0 && savedAllQueue.length > 0;
+  document.getElementById('countAll').textContent = allProgress ? `continue (${savedAllIndex}/${savedAllQueue.length})` : total+' cards';
   document.getElementById('countWeak').textContent   = weakCount+' cards';
   document.getElementById('countEasy').textContent   = easyCount+' cards';
   document.getElementById('countMedium').textContent = medCount+' cards';
@@ -645,14 +654,29 @@ function selectMode(mode) {
 function startStudy() {
   sessionResults = {gotit:0,kinda:0,nope:0};
   const all = allCards();
-  if(selectedMode==='all')    queue = shuffle([...all]);
-  else if(selectedMode==='weak')   queue = shuffle(all.filter(c=>scores[c.term]==='kinda'||scores[c.term]==='nope'||!scores[c.term]));
+  if(selectedMode==='all') {
+    // resume saved All session if exists and not finished
+    if(savedAllQueue.length && savedAllIndex < savedAllQueue.length) {
+      // rebuild queue from saved term order
+      const termMap = {};
+      all.forEach(c=>termMap[c.term]=c);
+      queue = savedAllQueue.map(t=>termMap[t]).filter(Boolean);
+      currentIndex = savedAllIndex;
+    } else {
+      // fresh shuffle
+      queue = shuffle([...all]);
+      savedAllQueue = queue.map(c=>c.term);
+      savedAllIndex = 0;
+      save();
+      currentIndex = 0;
+    }
+  } else if(selectedMode==='weak')   queue = shuffle(all.filter(c=>scores[c.term]==='kinda'||scores[c.term]==='nope'||!scores[c.term]));
   else if(selectedMode==='easy')   queue = shuffle(all.filter(c=>scores[c.term]==='gotit'));
   else if(selectedMode==='medium') queue = shuffle(all.filter(c=>scores[c.term]==='kinda'));
   else if(selectedMode==='hard')   queue = shuffle(all.filter(c=>scores[c.term]==='nope'));
   else if(selectedMode==='custom') queue = shuffle([...customCards]);
   if(!queue.length) { alert('No cards in this set yet!'); return; }
-  currentIndex = 0;
+  if(selectedMode!=='all') currentIndex = 0;
   document.getElementById('bottomNav').style.display = 'none';
   showScreen('studyScreen');
   showCard();
@@ -684,7 +708,13 @@ function showCard() {
   document.getElementById('cardDef').textContent       = card.def;
   document.getElementById('backTermLabel').textContent = card.term;
 
-  document.getElementById('cardCounter').textContent = `${currentIndex+1} / ${queue.length}`;
+  if(selectedMode==='all') {
+    const rated = Object.keys(scores).length;
+    const total = allCards().length;
+    document.getElementById('cardCounter').textContent = `${rated} / ${total} rated`;
+  } else {
+    document.getElementById('cardCounter').textContent = `${currentIndex+1} / ${queue.length}`;
+  }
   document.getElementById('progressBar').style.width = (currentIndex/queue.length*100)+'%';
   const rw=document.getElementById('rateWrap');
   rw.style.opacity='0'; rw.style.pointerEvents='none';
@@ -703,12 +733,24 @@ function flipCard() {
 function rate(r) {
   scores[queue[currentIndex].term]=r;
   sessionResults[r]++;
-  save();
   currentIndex++;
+  if(selectedMode==='all') {
+    savedAllIndex = currentIndex;
+    if(currentIndex >= queue.length) {
+      // finished all - reset so next time it reshuffles fresh
+      savedAllQueue = [];
+      savedAllIndex = 0;
+    }
+  }
+  save();
   showCard();
 }
 
-function skipCard() { currentIndex++; showCard(); }
+function skipCard() {
+  currentIndex++;
+  if(selectedMode==='all') { savedAllIndex=currentIndex; save(); }
+  showCard();
+}
 
 function showResults() {
   document.getElementById('progressBar').style.width='100%';
